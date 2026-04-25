@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>✦ Portfolio World</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lato:wght@300;400&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body { overflow:hidden; background:#0d1a0a; font-family:'Lato',sans-serif; }
+canvas { display:block; cursor:crosshair; }
+
+/* ── Loading ── */
+#loading {
+  position:fixed; inset:0; z-index:200;
+  background:radial-gradient(ellipse at 50% 60%, #0a1f0a 0%, #050c05 100%);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transition:opacity 1.2s ease;
+}
+#loading h1 {
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.8rem,5vw,3rem); color:#a8e890; margin-bottom:0.4rem;
+  letter-spacing:0.08em;
+}
+#loading p { color:#4a7a40; font-size:0.8rem; letter-spacing:0.2em; margin-bottom:2.5rem; }
+.prog-bar { width:220px; height:2px; background:#1a3a1a; border-radius:2px; }
+.prog-fill { height:100%; background:linear-gradient(90deg,#4a8c4a,#a8e890); border-radius:2px; width:0%; transition:width 0.4s; }
+#load-hint { margin-top:2rem; font-size:0.72rem; color:#3a5a30; letter-spacing:0.15em; text-align:center; }
+
+/* ── HUD ── */
+#hud {
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+  color:rgba(255,255,255,0.45); font-size:0.7rem; letter-spacing:0.18em;
+  text-transform:uppercase; pointer-events:none; text-shadow:0 1px 6px rgba(0,0,0,0.8);
+  white-space:nowrap;
+}
+#proximity-hint {
+  position:fixed; bottom:72px; left:50%; transform:translateX(-50%);
+  background:rgba(0,0,0,0.55); backdrop-filter:blur(12px);
+  border:1px solid rgba(168,232,144,0.25); color:rgba(168,232,144,0.9);
+  padding:7px 22px; border-radius:24px; font-size:0.75rem; letter-spacing:0.12em;
+  opacity:0; transition:opacity 0.4s; pointer-events:none; white-space:nowrap;
+}
+#daynight {
+  position:fixed; top:20px; right:20px;
+  background:rgba(0,0,0,0.4); backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,0.18); color:rgba(255,255,255,0.8);
+  padding:7px 18px; border-radius:20px; cursor:pointer; font-size:0.75rem;
+  letter-spacing:0.1em; transition:all 0.3s; font-family:'Lato',sans-serif;
+}
+#daynight:hover { background:rgba(168,232,144,0.12); border-color:rgba(168,232,144,0.3); }
+#location-tag {
+  position:fixed; top:20px; left:20px;
+  color:rgba(255,255,255,0.35); font-size:0.68rem; letter-spacing:0.15em; text-transform:uppercase;
+  pointer-events:none;
+}
+#crosshair {
+  position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:14px; height:14px; pointer-events:none;
+}
+#crosshair::before,#crosshair::after {
+  content:''; position:absolute; background:rgba(255,255,255,0.4); border-radius:1px;
+}
+#crosshair::before { width:2px; height:14px; top:0; left:6px; }
+#crosshair::after { width:14px; height:2px; top:6px; left:0; }
+
+/* ── Overlays ── */
+.overlay {
+  position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+  z-index:50; opacity:0; pointer-events:none; transition:opacity 0.5s ease;
+}
+.overlay.active { opacity:1; pointer-events:all; }
+.overlay-bg {
+  position:absolute; inset:0;
+  background:rgba(0,0,0,0.72); backdrop-filter:blur(10px);
+}
+.overlay-panel {
+  position:relative; z-index:1;
+  max-width:660px; width:92%; max-height:82vh; overflow-y:auto;
+  background:rgba(6,14,6,0.94); border:1px solid rgba(100,200,80,0.18);
+  border-radius:14px; padding:2rem;
+  box-shadow:0 0 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(168,232,144,0.08);
+}
+.overlay-panel::-webkit-scrollbar { width:3px; }
+.overlay-panel::-webkit-scrollbar-thumb { background:rgba(100,200,80,0.3); border-radius:2px; }
+.overlay-close {
+  position:absolute; top:1rem; right:1rem;
+  background:none; border:1px solid rgba(255,255,255,0.15);
+  color:rgba(255,255,255,0.6); width:30px; height:30px; border-radius:50%;
+  cursor:pointer; font-size:0.9rem; display:flex; align-items:center; justify-content:center;
+  transition:all 0.2s;
+}
+.overlay-close:hover { background:rgba(255,255,255,0.1); color:white; }
+.overlay-icon { font-size:2rem; margin-bottom:0.5rem; }
+.overlay-title {
+  font-family:'Playfair Display',serif; font-size:1.6rem; color:#c8f0b0; margin-bottom:0.25rem;
+}
+.overlay-sub {
+  font-size:0.7rem; color:#4a7a40; letter-spacing:0.18em; text-transform:uppercase; margin-bottom:1.8rem;
+  padding-bottom:1rem; border-bottom:1px solid rgba(100,200,80,0.12);
+}
+.skill-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:0.6rem; margin:1rem 0;
+}
+.skill-card {
+  background:rgba(100,200,80,0.07); border:1px solid rgba(100,200,80,0.15);
+  border-radius:8px; padding:0.8rem 0.6rem; text-align:center;
+  transition:all 0.25s; cursor:default; color:#b0d8a0;
+}
+.skill-card:hover { background:rgba(100,200,80,0.14); border-color:rgba(100,200,80,0.3); transform:translateY(-2px); }
+.skill-icon { font-size:1.4rem; margin-bottom:0.3rem; }
+.skill-name { font-size:0.73rem; letter-spacing:0.05em; }
+.card {
+  background:rgba(100,200,80,0.05); border:1px solid rgba(100,200,80,0.12);
+  border-radius:10px; padding:1rem 1.2rem; margin:0.7rem 0;
+  transition:border-color 0.25s;
+}
+.card:hover { border-color:rgba(100,200,80,0.28); }
+.card-title { font-family:'Playfair Display',serif; font-size:1rem; color:#c0e8a0; margin-bottom:0.4rem; }
+.card-desc { font-size:0.78rem; color:#6a9a60; line-height:1.65; }
+.timeline { margin:1rem 0; }
+.tline-item { display:flex; gap:1rem; margin:0.8rem 0; padding-bottom:0.8rem; border-bottom:1px solid rgba(100,200,80,0.08); }
+.tline-dot { width:9px; height:9px; border-radius:50%; background:#7ab86e; margin-top:4px; flex-shrink:0; box-shadow:0 0 6px rgba(122,184,110,0.5); }
+.tline-content h4 { font-size:0.88rem; color:#c0e8a0; font-weight:400; }
+.tline-content p { font-size:0.74rem; color:#5a8a50; margin-top:0.2rem; line-height:1.5; }
+.badge {
+  display:inline-flex; align-items:center; gap:0.4rem;
+  background:rgba(255,200,50,0.1); border:1px solid rgba(255,200,50,0.2);
+  border-radius:20px; padding:0.35rem 0.8rem; font-size:0.75rem; color:#f0d870;
+  margin:0.25rem; transition:all 0.2s;
+}
+.badge:hover { background:rgba(255,200,50,0.18); }
+.body-text { font-size:0.78rem; color:#6a9060; line-height:1.7; margin-top:1rem; }
+/* Piano */
+.piano-wrap { margin-top:1.2rem; }
+.piano-label { font-size:0.68rem; color:#4a7a40; letter-spacing:0.15em; margin-bottom:0.6rem; }
+.piano-keys { display:flex; gap:3px; }
+.pkey {
+  width:34px; height:90px; background:rgba(240,240,230,0.92);
+  border:1px solid #bbb; border-radius:0 0 5px 5px; cursor:pointer;
+  display:flex; align-items:flex-end; justify-content:center;
+  padding-bottom:5px; font-size:0.58rem; color:#444; font-weight:300;
+  transition:background 0.08s, transform 0.08s; user-select:none; -webkit-user-select:none;
+}
+.pkey:active, .pkey.pressed { background:rgba(168,232,144,0.85) !important; transform:scaleY(0.97); }
+
+/* Touch joystick */
+#joystick-container {
+  position:fixed; bottom:100px; left:40px;
+  width:100px; height:100px; display:none; touch-action:none;
+}
+#joystick-base {
+  width:100px; height:100px; border-radius:50%;
+  background:rgba(255,255,255,0.08); border:2px solid rgba(255,255,255,0.2);
+  position:relative;
+}
+#joystick-thumb {
+  width:42px; height:42px; border-radius:50%;
+  background:rgba(168,232,144,0.3); border:1px solid rgba(168,232,144,0.5);
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+}
+/* Mobile look buttons */
+#look-btns {
+  position:fixed; bottom:100px; right:30px;
+  display:none; flex-direction:column; align-items:center; gap:6px;
+}
+.look-btn {
+  width:44px; height:44px; border-radius:50%;
+  background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2);
+  color:rgba(255,255,255,0.7); font-size:1rem; display:flex;
+  align-items:center; justify-content:center; cursor:pointer; touch-action:none;
+  user-select:none; -webkit-user-select:none;
+}
+.look-row { display:flex; gap:6px; }
+
+#interact-btn {
+  position:fixed; bottom:30px; right:30px;
+  display:none; width:60px; height:60px; border-radius:50%;
+  background:rgba(168,232,144,0.2); border:1px solid rgba(168,232,144,0.4);
+  color:rgba(168,232,144,0.9); font-size:0.75rem; letter-spacing:0.05em;
+  align-items:center; justify-content:center; cursor:pointer;
+  font-family:'Lato',sans-serif;
+}
+
+@media (max-width:768px) {
+  #joystick-container { display:block; }
+  #look-btns { display:flex; }
+  #interact-btn { display:flex; }
+  #hud { display:none; }
+  #crosshair { display:none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loading">
+  <div class="overlay-icon">🌾</div>
+  <h1>Portfolio World</h1>
+  <p>A living world · Walk inside a life</p>
+  <div class="prog-bar"><div class="prog-fill" id="prog"></div></div>
+  <div id="load-hint">WASD to walk · Mouse to look · E to enter · Esc to exit</div>
+</div>
+
+<div id="location-tag">✦ COUNTRYSIDE — GOLDEN HOUR</div>
+<div id="hud">WASD · Move &nbsp;|&nbsp; Mouse · Look &nbsp;|&nbsp; E · Enter &nbsp;|&nbsp; ESC · Exit</div>
+<div id="proximity-hint">[ E ] Enter</div>
+<div id="crosshair"></div>
+<button id="daynight">☀ Day</button>
+
+<!-- Overlays -->
+<!-- 1: AI Skills -->
+<div class="overlay" id="ov-1">
+  <div class="overlay-bg" onclick="closeOv()"></div>
+  <div class="overlay-panel">
+    <button class="overlay-close" onclick="closeOv()">✕</button>
+    <div class="overlay-icon">🤖</div>
+    <div class="overlay-title">AI & Technical Skills</div>
+    <div class="overlay-sub">Machine Intelligence Laboratory</div>
+    <div class="skill-grid">
+      <div class="skill-card"><div class="skill-icon">🧠</div><div class="skill-name">Machine Learning</div></div>
+      <div class="skill-card"><div class="skill-icon">🔬</div><div class="skill-name">Deep Learning</div></div>
+      <div class="skill-card"><div class="skill-icon">🔁</div><div class="skill-name">RNN / LSTM</div></div>
+      <div class="skill-card"><div class="skill-icon">👁</div><div class="skill-name">CNN</div></div>
+      <div class="skill-card"><div class="skill-icon">🎮</div><div class="skill-name">PPO · Reinforcement</div></div>
+      <div class="skill-card"><div class="skill-icon">🏥</div><div class="skill-name">Medical AI</div></div>
+      <div class="skill-card"><div class="skill-icon">🧬</div><div class="skill-name">MRI Segmentation</div></div>
+      <div class="skill-card"><div class="skill-icon">💪</div><div class="skill-name">EMG Fatigue</div></div>
+      <div class="skill-card"><div class="skill-icon">📡</div><div class="skill-name">Signal Processing</div></div>
+      <div class="skill-card"><div class="skill-icon">📐</div><div class="skill-name">IMU Sensors</div></div>
+      <div class="skill-card"><div class="skill-icon">🐍</div><div class="skill-name">Python</div></div>
+      <div class="skill-card"><div class="skill-icon">🔥</div><div class="skill-name">PyTorch</div></div>
+      <div class="skill-card"><div class="skill-icon">🌐</div><div class="skill-name">TensorFlow</div></div>
+      <div class="skill-card"><div class="skill-icon">👁‍🗨</div><div class="skill-name">OpenCV</div></div>
+    </div>
+    <p class="body-text">Specialized in intelligent systems for healthcare and human motion analysis. Combines biomedical signal processing with deep learning architectures to solve real clinical problems — from MRI to muscle intelligence.</p>
+  </div>
+</div>
+
+<!-- 2: Research -->
+<div class="overlay" id="ov-2">
+  <div class="overlay-bg" onclick="closeOv()"></div>
+  <div class="overlay-panel">
+    <button class="overlay-close" onclick="closeOv()">✕</button>
+    <div class="overlay-icon">🔬</div>
+    <div class="overlay-title">Research & Internships</div>
+    <div class="overlay-sub">Study · Discovery · Impact</div>
+    <div class="timeline">
+      <div class="tline-item">
+        <div class="tline-dot"></div>
+        <div class="tline-content">
+          <h4>Muscle Fatigue Detection via rEMG</h4>
+          <p>Surface electromyography signals processed through RNN architecture for real-time fatigue onset prediction with clinical-grade accuracy.</p>
+        </div>
+      </div>
+      <div class="tline-item">
+        <div class="tline-dot"></div>
+        <div class="tline-content">
+          <h4>Gait Analysis · PPO + LSTM + IMU</h4>
+          <p>Fused reinforcement learning policy (PPO) with long short-term memory networks and inertial sensor data for continuous gait pattern recognition.</p>
+        </div>
+      </div>
+      <div class="tline-item">
+        <div class="tline-dot"></div>
+        <div class="tline-content">
+          <h4>Research Internship — AI / Medical Systems</h4>
+          <p>Applied deep learning research in medical signal processing domain, focusing on real-world clinical applicability and deployment constraints.</p>
+        </div>
+      </div>
+      <div class="tline-item">
+        <div class="tline-dot"></div>
+        <div class="tline-content">
+          <h4>R&D Internship — Biomedical Intelligence</h4>
+          <p>Developed and validated computational models for multi-sensor fusion, intelligent diagnostics, and biomechanical monitoring systems.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3: Projects -->
+<div class="overlay" id="ov-3">
+  <div class="overlay-bg" onclick="closeOv()"></div>
+  <div class="overlay-panel">
+    <button class="overlay-close" onclick="closeOv()">✕</button>
+    <div class="overlay-icon">💻</div>
+    <div class="overlay-title">Projects</div>
+    <div class="overlay-sub">Innovation Workshop · Built with Purpose</div>
+    <div class="card">
+      <div class="card-title">🏥 Radiologist Assistance System</div>
+      <div class="card-desc">AI-powered MRI segmentation with automated clinical report generation. CNN-based tumor boundary detection reduces radiologist workload significantly on routine diagnostic scans. Includes confidence scoring and region-of-interest highlighting.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">💪 Muscle Fatigue Prediction System</div>
+      <div class="card-desc">Real-time EMG-based fatigue detection using RNN/LSTM networks trained on surface electromyography signals. Integrated IMU sensor fusion for comprehensive biomechanical assessment during physical activity.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">🚶 Intelligent Gait Analysis Platform</div>
+      <div class="card-desc">Reinforcement learning (PPO) combined with LSTM memory networks for continuous gait pattern monitoring. Provides real-time rehabilitation feedback and athletic performance optimization through wearable sensor data.</div>
+    </div>
+  </div>
+</div>
+
+<!-- 4: Creative -->
+<div class="overlay" id="ov-4">
+  <div class="overlay-bg" onclick="closeOv()"></div>
+  <div class="overlay-panel">
+    <button class="overlay-close" onclick="closeOv()">✕</button>
+    <div class="overlay-icon">🎨</div>
+    <div class="overlay-title">Creative Skills</div>
+    <div class="overlay-sub">Creative Studio · Visual Storytelling</div>
+    <div class="skill-grid">
+      <div class="skill-card"><div class="skill-icon">📷</div><div class="skill-name">Photography</div></div>
+      <div class="skill-card"><div class="skill-icon">🎬</div><div class="skill-name">Video Editing</div></div>
+      <div class="skill-card"><div class="skill-icon">🎞</div><div class="skill-name">Premiere Pro</div></div>
+      <div class="skill-card"><div class="skill-icon">🎞️</div><div class="skill-name">DaVinci Resolve</div></div>
+      <div class="skill-card"><div class="skill-icon">✏️</div><div class="skill-name">Photoshop</div></div>
+      <div class="skill-card"><div class="skill-icon">🌅</div><div class="skill-name">Lightroom</div></div>
+      <div class="skill-card"><div class="skill-icon">🖌️</div><div class="skill-name">Canva</div></div>
+    </div>
+    <p class="body-text">A creative eye that sees the world differently — from capturing golden-hour landscapes to crafting cinematic edits. Visual storytelling complements technical work with a human, artistic dimension. The same precision that writes a model also frames a perfect shot.</p>
+  </div>
+</div>
+
+<!-- 5: Hobbies -->
+<div class="overlay" id="ov-5">
+  <div class="overlay-bg" onclick="closeOv()"></div>
+  <div class="overlay-panel">
+    <button class="overlay-close" onclick="closeOv()">✕</button>
+    <div class="overlay-icon">🎹</div>
+    <div class="overlay-title">Hobbies & Passions</div>
+    <div class="overlay-sub">Personal Space · What Makes Me, Me</div>
+    <div class="card">
+      <div class="card-title">🎹 Musical Keyboard — Grade 6</div>
+      <div class="card-desc">Formally trained to Grade 6 level. Music is a meditative practice that sharpens pattern recognition and creative thinking. Specializes in classical and contemporary compositions.</div>
+    </div>
+    <div class="piano-wrap">
+      <div class="piano-label">🎵 PLAY THE PIANO</div>
+      <div class="piano-keys">
+        <div class="pkey" onmousedown="playNote(261.63,this)" onmouseup="unpKey(this)" ontouchstart="playNote(261.63,this);event.preventDefault()" ontouchend="unpKey(this)">C</div>
+        <div class="pkey" onmousedown="playNote(293.66,this)" onmouseup="unpKey(this)" ontouchstart="playNote(293.66,this);event.preventDefault()" ontouchend="unpKey(this)">D</div>
+        <div class="pkey" onmousedown="playNote(329.63,this)" onmouseup="unpKey(this)" ontouchstart="playNote(329.63,this);event.preventDefault()" ontouchend="unpKey(this)">E</div>
+        <div class="pkey" onmousedown="playNote(349.23,this)" onmouseup="unpKey(this)" ontouchstart="playNote(349.23,this);event.preventDefault()" ontouchend="unpKey(this)">F</div>
+        <div class="pkey" onmousedown="playNote(392.00,this)" onmouseup="unpKey(this)" ontouchstart="playNote(392.00,this);event.preventDefault()" ontouchend="unpKey(this)">G</div>
+        <div class="pkey" onmousedown="playNote(440.00,this)" onmouseup="unpKey(this)" ontouchstart="playNote(440.00,this);event.preventDefault()" ontouchend="unpKey(this)">A</div>
+        <div class="pkey" onmousedown="playNote(493.88,this)" onmouseup="unpKey(this)" ontouchstart="playNote(493.88,this);event.preventDefault()" ontouchend="unpKey(this)">B</div>
+        <div class="pkey" onmousedown="playNote(523.25,this)" onmouseup="unpKey(this)" ontouchstart="playNote(523.25,this);event.preventDefault()" ontouchend="unpKey(this)">C'</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:1.2rem">
+      <div class="card-title">🏸 Badminton — State Level Player</div>
+      <div class="card-desc">State-level competitive badminton. Discipline, reflexes, and strategic reading under pressure — all traits that carry directly into engineering and research problem-solving.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Achievements -->
+<div class="overlay" id="ov-ach">
+  <div class="overlay-bg" onclick="closeOv()"></div>
+  <div class="overlay-panel">
+    <button class="overlay-close" onclick="closeOv()">✕</button>
+    <div class="overlay-icon">🏆</div>
+    <div class="overlay-title">Achievements</div>
+    <div class="overlay-sub">Milestones · Competition · Recognition</div>
+    <div style="margin:1rem 0 1.5rem">
+      <span class="badge">🥇 SIH Internal Winner</span>
+      <span class="badge">🏆 National Hackathon — Top 30</span>
+      <span class="badge">🎖 Innovation Challenge — Top 100</span>
+      <span class="badge">🚀 Tech Sprint — Top 50</span>
+    </div>
+    <div class="card">
+      <div class="card-title">Smart India Hackathon — Internal Winner</div>
+      <div class="card-desc">Led team to win internal SIH selection round with an AI-powered medical diagnostic solution. Advanced to national selection with jury commendation for real-world impact.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">National Hackathon Circuit — Consistent Top Performer</div>
+      <div class="card-desc">Ranked Top 30–100 across multiple national-level hackathons, combining technical depth with rapid prototyping and clear presentation to deliver solutions under 24–48 hour constraints.</div>
+    </div>
+    <p class="body-text">Consistent performer who thrives under pressure — building, breaking, and shipping ideas faster than most teams can finish the problem statement.</p>
+  </div>
+</div>
+
+<!-- Touch controls -->
+<div id="joystick-container">
+  <div id="joystick-base"><div id="joystick-thumb"></div></div>
+</div>
+<div id="look-btns">
+  <div class="look-btn" id="look-up">↑</div>
+  <div class="look-row">
+    <div class="look-btn" id="look-left">←</div>
+    <div class="look-btn" id="look-right">→</div>
+  </div>
+  <div class="look-btn" id="look-down">↓</div>
+</div>
+<div id="interact-btn">[ E ]</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function() {
+'use strict';
+
+// ─── SCENE ───────────────────────────────────────────────
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.FogExp2(0x99d4e8, 0.018);
+
+const W = window.innerWidth, H = window.innerHeight;
+const camera = new THREE.PerspectiveCamera(68, W/H, 0.1, 300);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setSize(W, H);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.8));
+renderer.outputEncoding = THREE.sRGBEncoding;
+document.body.appendChild(renderer.domElement);
+
+// ─── LIGHTING ─────────────────────────────────────────────
+const ambient = new THREE.AmbientLight(0xffe4bb, 0.55);
+scene.add(ambient);
+
+const sun = new THREE.DirectionalLight(0xffd070, 1.3);
+sun.position.set(40, 80, 20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 250;
+sun.shadow.camera.left = -80; sun.shadow.camera.right = 80;
+sun.shadow.camera.top  = 80; sun.shadow.camera.bottom = -80;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+const hemi = new THREE.HemisphereLight(0xaadeee, 0x3a6a28, 0.5);
+scene.add(hemi);
+
+// ─── HELPERS ──────────────────────────────────────────────
+function makeMat(color, opts={}) {
+  return new THREE.MeshLambertMaterial({ color, ...opts });
+}
+function box(w,h,d, color, opts={}) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), makeMat(color,opts));
+  m.castShadow = true; m.receiveShadow = true; return m;
+}
+function cone(r,h,segs, color) {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(r,h,segs), makeMat(color));
+  m.castShadow = true; return m;
+}
+function cyl(rt,rb,h,segs, color, opts={}) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segs), makeMat(color,opts));
+  m.castShadow = true; return m;
+}
+
+// ─── GROUND ───────────────────────────────────────────────
+const groundGeo = new THREE.PlaneGeometry(220, 220, 30, 30);
+// Slightly undulate ground vertices
+const gPos = groundGeo.attributes.position;
+for (let i = 0; i < gPos.count; i++) {
+  const x = gPos.getX(i), z = gPos.getY(i);
+  gPos.setZ(i, (Math.sin(x * 0.15) + Math.cos(z * 0.18)) * 0.25);
+}
+groundGeo.computeVertexNormals();
+const ground = new THREE.Mesh(groundGeo, makeMat(0x4a9040));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ─── WATER / POND ─────────────────────────────────────────
+function makePond(x, z, rx, rz) {
+  const geo = new THREE.EllipseCurve(0,0,rx,rz,0,2*Math.PI,false).getPoints(32);
+  const shape = new THREE.Shape(geo);
+  const mesh = new THREE.Mesh(
+    new THREE.ShapeGeometry(shape),
+    makeMat(0x3a88cc, { transparent:true, opacity:0.72 })
+  );
+  mesh.rotation.x = -Math.PI/2;
+  mesh.position.set(x, 0.05, z);
+  scene.add(mesh);
+  // Rim
+  const rim = cyl(Math.max(rx,rz)+0.3, Math.max(rx,rz)+0.5, 0.2, 20, 0x2a6aaa, { transparent:true, opacity:0.4 });
+  rim.position.set(x, -0.05, z);
+  scene.add(rim);
+}
+makePond(-32, -8, 6, 4);
+makePond(35, -18, 5, 3.5);
+
+// ─── PATHS ────────────────────────────────────────────────
+function path(x, z, w, d, rot=0) {
+  const m = box(w, 0.04, d, 0xcfb58a);
+  m.position.set(x, 0.02, z);
+  m.rotation.y = rot;
+  scene.add(m);
+}
+path(0, 3, 2.5, 16);          // south start
+path(0, -10, 2.5, 20);        // main north
+path(-12, -8, 16, 2, 0);      // to house 4 (left)
+path(12, -8, 16, 2, 0);       // to house 5 (right)
+path(-8, -25, 2.5, 16);       // to house 1
+path(8, -25, 2.5, 16);        // to house 2
+path(0, -35, 2.5, 20);        // deep north to house 3
+path(-4, -18, 8, 2, 0);       // cross
+path(4, -18, 8, 2, 0);
+
+// ─── TREES ────────────────────────────────────────────────
+function tree(x, z, scale=1, dark=false) {
+  const trunkH = 1.2 * scale;
+  const t = cyl(0.13*scale, 0.18*scale, trunkH, 6, 0x5a3a1a);
+  t.position.set(x, trunkH/2, z);
+  scene.add(t);
+  const leaves = [
+    { y: trunkH + 0.6*scale, r: 1.0*scale, h: 1.6*scale },
+    { y: trunkH + 1.0*scale, r: 0.75*scale, h: 1.3*scale },
+    { y: trunkH + 1.35*scale, r: 0.5*scale, h: 1.0*scale },
+  ];
+  const greenH = dark ? 0.33 - 0.04 : 0.33;
+  leaves.forEach((l, i) => {
+    const c = new THREE.Color().setHSL(0.32, 0.55, greenH - i*0.03);
+    const m = cone(l.r, l.h, 7, c.getHex());
+    m.position.set(x, l.y, z);
+    scene.add(m);
+  });
+}
+const treePts = [
+  [-5,4],[ 5,4],[-8,-2],[8,-2],[-6,-5],[6,-5],
+  [-26,-12],[-30,-16],[-28,-22],[-26,-30],
+  [26,-12],[30,-16],[28,-22],[26,-30],
+  [-14,-42],[14,-42],[-6,-48],[6,-48],[-2,-52],[2,-52],
+  [-36,-5],[-40,-10],[-36,-28],[36,-5],[40,-10],[36,-28],
+  [-18,6],[18,6],[0,8],[-12,5],[12,5],
+];
+treePts.forEach(([x,z]) => tree(x, z, 0.7+Math.random()*0.7, Math.random()<0.3));
+
+// ─── ROCKS ────────────────────────────────────────────────
+function rock(x, z, s=1) {
+  const r = box(s, s*0.7, s*0.8, 0x8a8070);
+  r.position.set(x, s*0.35, z);
+  r.rotation.y = Math.random()*Math.PI;
+  scene.add(r);
+}
+[[-24,-14],[24,-14],[-33,-25],[33,-25],[-8,6],[8,6],[-15,4],[15,4]].forEach(([x,z])=>rock(x,z,0.4+Math.random()*0.5));
+
+// ─── HOUSE BUILDER ────────────────────────────────────────
+const interactionZones = [];
+
+function buildHouse(cfg) {
+  const { x, z, wallColor, roofColor, id, label, accent } = cfg;
+  const g = new THREE.Group();
+
+  // Foundation
+  const found = box(4.6, 0.25, 4.6, 0xccbbaa);
+  found.position.y = 0.12;
+  g.add(found);
+
+  // Walls
+  const wall = box(4, 3, 4, wallColor);
+  wall.position.y = 1.62;
+  g.add(wall);
+
+  // Roof
+  const roof = cone(3.1, 2.2, 4, roofColor);
+  roof.position.y = 4.1;
+  roof.rotation.y = Math.PI/4;
+  g.add(roof);
+
+  // Overhang
+  const oh = box(4.6, 0.15, 4.6, roofColor);
+  oh.position.y = 3.08;
+  g.add(oh);
+
+  // Door
+  const door = box(0.85, 1.5, 0.12, 0x2a1408);
+  door.position.set(0, 0.78, 2.06);
+  g.add(door);
+
+  // Door frame
+  const df = box(1.05, 1.7, 0.08, accent);
+  df.position.set(0, 0.88, 2.12);
+  g.add(df);
+
+  // Windows x2
+  [-1.3, 1.3].forEach(wx => {
+    const wf = box(0.95, 0.95, 0.08, accent);
+    wf.position.set(wx, 1.9, 2.1);
+    g.add(wf);
+    const wg = box(0.7, 0.7, 0.1, 0x88ccff, { transparent:true, opacity:0.65 });
+    wg.position.set(wx, 1.9, 2.14);
+    g.add(wg);
+  });
+
+  // Chimney
+  const ch = cyl(0.2, 0.25, 1.2, 4, roofColor);
+  ch.position.set(-1.2, 5, -1.2);
+  g.add(ch);
+
+  // Steps
+  const s1 = box(1.4, 0.2, 0.5, 0xccbbaa);
+  s1.position.set(0, 0.1, 2.5);
+  g.add(s1);
+
+  // Floating marker beacon
+  const beacon = box(0.2, 2.5, 0.2, accent, { emissive: new THREE.Color(accent), emissiveIntensity: 0.3 });
+  beacon.position.set(0, 5.5, 0);
+  g.add(beacon);
+
+  // Point light inside
+  const pl = new THREE.PointLight(accent, 0.8, 8);
+  pl.position.set(0, 2, 0);
+  g.add(pl);
+
+  g.position.set(x, 0, z);
+  scene.add(g);
+
+  interactionZones.push({
+    pos: new THREE.Vector3(x, 0, z),
+    radius: 6,
+    overlayId: `ov-${id}`,
+    label: `Enter — ${label}`
+  });
+
+  return g;
+}
+
+buildHouse({ id:1, x:-15, z:-22, wallColor:0x3a5a7a, roofColor:0x1a2a4a, accent:0x4488ff, label:'AI Lab' });
+buildHouse({ id:2, x: 15, z:-22, wallColor:0x7a5a3a, roofColor:0x3a2010, accent:0xd4883a, label:'Research' });
+buildHouse({ id:3, x:  0, z:-45, wallColor:0x2a3a4a, roofColor:0x1a2a1a, accent:0x44dd88, label:'Projects' });
+buildHouse({ id:4, x:-22, z: -4, wallColor:0x7a4a2a, roofColor:0xcc6622, accent:0xffaa44, label:'Creative' });
+buildHouse({ id:5, x: 22, z: -4, wallColor:0x2a5a3a, roofColor:0x1a3a20, accent:0x44cc88, label:'Hobbies' });
+
+// ─── ACHIEVEMENT MONUMENT ─────────────────────────────────
+function buildMonument() {
+  const g = new THREE.Group();
+
+  // Platform rings
+  const r1 = cyl(5.5, 5.8, 0.3, 16, 0xbbaaa0);
+  r1.position.y = 0.15;
+  g.add(r1);
+  const r2 = cyl(4, 4.2, 0.5, 16, 0xccbbaa);
+  r2.position.y = 0.5;
+  g.add(r2);
+
+  // Central obelisk
+  const ob = cyl(0.15, 0.55, 6, 4, 0xf0c040, { emissive:0xcc8800, emissiveIntensity:0.4 });
+  ob.position.y = 3.5;
+  g.add(ob);
+  const tip = cone(0.4, 0.8, 4, 0xffd700);
+  tip.position.y = 6.9;
+  g.add(tip);
+
+  // 4 glowing pillars
+  const pAngles = [0, Math.PI/2, Math.PI, 3*Math.PI/2];
+  pAngles.forEach(a => {
+    const px = Math.sin(a)*3, pz = Math.cos(a)*3;
+    const pil = cyl(0.18, 0.18, 3.5, 8, 0xffe080, { emissive:0xffa020, emissiveIntensity:0.6 });
+    pil.position.set(px, 2, pz);
+    g.add(pil);
+    const cap = cone(0.4, 0.5, 8, 0xffd060);
+    cap.position.set(px, 3.95, pz);
+    g.add(cap);
+    const light = new THREE.PointLight(0xffaa00, 0.9, 6);
+    light.position.set(px, 2.5, pz);
+    g.add(light);
+  });
+
+  // Trophy spheres
+  pAngles.forEach(a => {
+    const px = Math.sin(a)*3, pz = Math.cos(a)*3;
+    const sph = new THREE.Mesh(
+      new THREE.SphereGeometry(0.35, 10, 10),
+      makeMat(0xffd700, { emissive:0xffaa00, emissiveIntensity:0.3 })
+    );
+    sph.position.set(px, 4.5, pz);
+    g.add(sph);
+  });
+
+  g.position.set(0, 0, -13);
+  scene.add(g);
+
+  interactionZones.push({
+    pos: new THREE.Vector3(0, 0, -13),
+    radius: 7,
+    overlayId: 'ov-ach',
+    label: 'View Achievements'
+  });
+}
+buildMonument();
+
+// ─── PADDY FIELDS (WIND ANIMATED) ─────────────────────────
+const PADDY_N = 600;
+const paddyGeo = new THREE.BoxGeometry(0.055, 0.85, 0.04);
+const paddyMat = new THREE.MeshLambertMaterial({ color: 0x5daa48 });
+const paddyMesh = new THREE.InstancedMesh(paddyGeo, paddyMat, PADDY_N);
+paddyMesh.castShadow = false;
+scene.add(paddyMesh);
+
+const dummy = new THREE.Object3D();
+const paddyStore = [];
+
+const patches = [
+  { cx:-13, cz:-14, hw:7, hd:9 },
+  { cx:13,  cz:-14, hw:7, hd:9 },
+  { cx:-9,  cz:-34, hw:5, hd:7 },
+  { cx:9,   cz:-34, hw:5, hd:7 },
+  { cx:-30, cz:-20, hw:9, hd:12},
+  { cx:30,  cz:-20, hw:9, hd:12},
+  { cx:-20, cz: -1, hw:4, hd:5 },
+  { cx: 20, cz: -1, hw:4, hd:5 },
+];
+
+let bi = 0;
+patches.forEach(p => {
+  const cnt = Math.floor(PADDY_N / patches.length);
+  for (let i = 0; i < cnt && bi < PADDY_N; i++, bi++) {
+    const bx = p.cx + (Math.random()-0.5)*p.hw*2;
+    const bz = p.cz + (Math.random()-0.5)*p.hd*2;
+    const phase = Math.random()*Math.PI*2;
+    const baseYaw = Math.random()*Math.PI*2;
+    paddyStore.push({ x:bx, z:bz, phase, baseYaw });
+    dummy.position.set(bx, 0.425, bz);
+    dummy.rotation.set(0, baseYaw, 0);
+    dummy.updateMatrix();
+    paddyMesh.setMatrixAt(bi, dummy.matrix);
+  }
+});
+paddyMesh.instanceMatrix.needsUpdate = true;
+
+// ─── FIREFLIES ─────────────────────────────────────────────
+const FF_N = 120;
+const ffGeo = new THREE.BufferGeometry();
+const ffPos = new Float32Array(FF_N*3);
+const ffStore = [];
+for (let i = 0; i < FF_N; i++) {
+  const x = (Math.random()-0.5)*80;
+  const y = 0.4 + Math.random()*2.8;
+  const z = Math.random()*-70 + 5;
+  ffPos[i*3]=x; ffPos[i*3+1]=y; ffPos[i*3+2]=z;
+  ffStore.push({ bx:x, by:y, bz:z, ph:Math.random()*Math.PI*2, sp:0.3+Math.random()*0.8 });
+}
+ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos,3));
+const ffMat = new THREE.PointsMaterial({
+  color:0xbbff66, size:0.18, transparent:true, opacity:0.7,
+  blending:THREE.AdditiveBlending, depthWrite:false
+});
+scene.add(new THREE.Points(ffGeo, ffMat));
+
+// ─── BIRDS (simple V shapes flying) ───────────────────────
+const birdGeo = new THREE.BufferGeometry();
+const birdV = [];
+for (let i = 0; i < 12; i++) {
+  const a = (i/12)*Math.PI*2;
+  const r = 18 + Math.sin(i*1.3)*4;
+  birdV.push(Math.cos(a)*r, 25+Math.sin(i*0.7)*2, Math.sin(a)*r - 25);
+}
+birdGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(birdV), 3));
+scene.add(new THREE.Points(birdGeo, new THREE.PointsMaterial({
+  color:0x222222, size:0.4
+})));
+
+// ─── RESUME SCROLL (Easter egg object) ────────────────────
+const scrollGroup = new THREE.Group();
+const scrollBody = box(1.2, 0.08, 2.0, 0xf0e8d0);
+scrollBody.rotation.x = -0.1;
+scrollGroup.add(scrollBody);
+const sr1 = cyl(0.12, 0.12, 1.25, 8, 0xc8a060);
+sr1.rotation.z = Math.PI/2; sr1.position.set(0, 0.06, 1.0);
+scrollGroup.add(sr1);
+const sr2 = cyl(0.12, 0.12, 1.25, 8, 0xc8a060);
+sr2.rotation.z = Math.PI/2; sr2.position.set(0, 0.06, -1.0);
+scrollGroup.add(sr2);
+scrollGroup.position.set(3, 0.8, -3);
+scrollGroup.rotation.y = 0.4;
+scene.add(scrollGroup);
+interactionZones.push({
+  pos: new THREE.Vector3(3, 0, -3),
+  radius: 3.5,
+  overlayId: 'ov-2', // shows research as resume analog
+  label: 'Read Resume'
+});
+
+// ─── PLAYER STATE ─────────────────────────────────────────
+const playerPos = new THREE.Vector3(0, 0, 9);
+let yaw = 0;     // horizontal (left-right)
+let pitch = 0;   // camera elevation angle
+
+const SPEED = 5.5;
+const keys = {};
+document.addEventListener('keydown', e => { keys[e.code]=true; });
+document.addEventListener('keyup',   e => { keys[e.code]=false; });
+
+// Pointer lock
+const cvs = renderer.domElement;
+cvs.addEventListener('click', () => {
+  if (!activeOverlay) cvs.requestPointerLock();
+});
+document.addEventListener('mousemove', e => {
+  if (document.pointerLockElement === cvs) {
+    yaw   -= e.movementX * 0.0022;
+    pitch -= e.movementY * 0.0018;
+    pitch  = Math.max(-0.55, Math.min(0.55, pitch));
+  }
+});
+
+// ─── OVERLAY SYSTEM ───────────────────────────────────────
+let activeOverlay = null;
+
+function openOv(id) {
+  closeOv();
+  const el = document.getElementById(id);
+  if (el) { el.classList.add('active'); activeOverlay = id; document.exitPointerLock(); }
+}
+function closeOv() {
+  if (activeOverlay) { document.getElementById(activeOverlay).classList.remove('active'); activeOverlay = null; }
+}
+window.closeOv = closeOv;
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'KeyE') {
+    let best = null, bestD = Infinity;
+    interactionZones.forEach(z => {
+      const d = playerPos.distanceTo(z.pos);
+      if (d < z.radius && d < bestD) { bestD = d; best = z; }
+    });
+    if (best) openOv(best.overlayId);
+  }
+  if (e.code === 'Escape') { closeOv(); document.exitPointerLock(); }
+});
+document.getElementById('interact-btn').addEventListener('click', () => {
+  let best = null, bestD = Infinity;
+  interactionZones.forEach(z => {
+    const d = playerPos.distanceTo(z.pos);
+    if (d < z.radius && d < bestD) { bestD = d; best = z; }
+  });
+  if (best) openOv(best.overlayId);
+});
+
+// Proximity hint
+const hint = document.getElementById('proximity-hint');
+let lastNear = null;
+function checkProximity() {
+  let best = null, bestD = Infinity;
+  interactionZones.forEach(z => {
+    const d = playerPos.distanceTo(z.pos);
+    if (d < z.radius && d < bestD) { bestD = d; best = z; }
+  });
+  if (best !== lastNear) {
+    lastNear = best;
+    if (best) { hint.textContent = `[ E ]  ${best.label}`; hint.style.opacity = '1'; }
+    else { hint.style.opacity = '0'; }
+  }
+}
+
+// ─── DAY / NIGHT TOGGLE ───────────────────────────────────
+let isDay = true;
+const dayState = {
+  sky:0x87ceeb, fog:0x99d4e8, fogD:0.018,
+  sunCol:0xffd070, sunInt:1.3, ambCol:0xffe4bb, ambInt:0.55,
+  sunPos:new THREE.Vector3(40,80,20), hemiSky:0xaadeee, hemiGnd:0x3a6a28
+};
+const nightState = {
+  sky:0x04060f, fog:0x060810, fogD:0.025,
+  sunCol:0x334477, sunInt:0.25, ambCol:0x101830, ambInt:0.2,
+  sunPos:new THREE.Vector3(-20,15,-30), hemiSky:0x05080f, hemiGnd:0x020404
+};
+function applyTimeState(s) {
+  scene.background.setHex(s.sky);
+  scene.fog = new THREE.FogExp2(s.fog, s.fogD);
+  sun.color.setHex(s.sunCol); sun.intensity = s.sunInt;
+  ambient.color.setHex(s.ambCol); ambient.intensity = s.ambInt;
+  hemi.color.setHex(s.hemiSky); hemi.groundColor.setHex(s.hemiGnd);
+  sun.position.copy(s.sunPos);
+  ffMat.size = isDay ? 0.1 : 0.28;
+  ffMat.opacity = isDay ? 0.35 : 0.9;
+}
+document.getElementById('daynight').addEventListener('click', () => {
+  isDay = !isDay;
+  document.getElementById('daynight').textContent = isDay ? '☀ Day' : '🌙 Night';
+  applyTimeState(isDay ? dayState : nightState);
+});
+
+// ─── TOUCH JOYSTICK ───────────────────────────────────────
+let joyX = 0, joyY = 0, joyActive = false;
+const jBase = document.getElementById('joystick-base');
+const jThumb = document.getElementById('joystick-thumb');
+
+function joyMove(e) {
+  const t = e.touches[0];
+  const r = jBase.getBoundingClientRect();
+  const cx = r.left + r.width/2, cy = r.top + r.height/2;
+  let dx = t.clientX-cx, dy = t.clientY-cy;
+  const d = Math.sqrt(dx*dx+dy*dy), maxD = 30;
+  if (d > maxD) { dx = dx/d*maxD; dy = dy/d*maxD; }
+  joyX = dx/maxD; joyY = dy/maxD;
+  jThumb.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  e.preventDefault();
+}
+jBase.addEventListener('touchstart', e => { joyActive=true; joyMove(e); }, { passive:false });
+jBase.addEventListener('touchmove', joyMove, { passive:false });
+jBase.addEventListener('touchend', () => { joyActive=false; joyX=0; joyY=0; jThumb.style.transform='translate(-50%,-50%)'; });
+
+// Touch look buttons
+const lookState = { left:false, right:false, up:false, down:false };
+function bindLook(id, key) {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', e => { lookState[key]=true; e.preventDefault(); }, { passive:false });
+  el.addEventListener('touchend', () => { lookState[key]=false; });
+}
+bindLook('look-left','left'); bindLook('look-right','right');
+bindLook('look-up','up'); bindLook('look-down','down');
+
+// ─── PIANO / AUDIO ────────────────────────────────────────
+let actx = null;
+window.playNote = function(freq, el) {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  o.connect(g); g.connect(actx.destination);
+  o.type = 'triangle';
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.28, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 1.2);
+  o.start(actx.currentTime); o.stop(actx.currentTime + 1.2);
+  if (el) { el.classList.add('pressed'); setTimeout(()=>el.classList.remove('pressed'),180); }
+};
+window.unpKey = function(el) { if(el) el.classList.remove('pressed'); };
+
+// ─── CLOCK ────────────────────────────────────────────────
+const clock = new THREE.Clock();
+let t = 0;
+
+// ─── BIRD ANIMATION ───────────────────────────────────────
+const birdPositions = birdGeo.attributes.position.array;
+const birdBase = Array.from(birdPositions);
+
+// ─── SCROLL ANIMATION ─────────────────────────────────────
+
+// ─── MAIN LOOP ────────────────────────────────────────────
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  t += dt;
+
+  // Player movement
+  if (!activeOverlay) {
+    const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const right = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
+    const move = new THREE.Vector3();
+
+    if (keys['KeyW']||keys['ArrowUp'])    move.addScaledVector(fwd, 1);
+    if (keys['KeyS']||keys['ArrowDown'])  move.addScaledVector(fwd, -1);
+    if (keys['KeyA']||keys['ArrowLeft'])  move.addScaledVector(right, -1);
+    if (keys['KeyD']||keys['ArrowRight']) move.addScaledVector(right, 1);
+
+    if (joyActive) {
+      move.addScaledVector(fwd, -joyY);
+      move.addScaledVector(right, joyX);
+    }
+    if (lookState.left)  yaw  += 0.025;
+    if (lookState.right) yaw  -= 0.025;
+    if (lookState.up)    pitch = Math.min(0.55, pitch+0.025);
+    if (lookState.down)  pitch = Math.max(-0.55, pitch-0.025);
+
+    if (move.length() > 0.01) {
+      move.normalize().multiplyScalar(SPEED * dt);
+      playerPos.add(move);
+      playerPos.x = Math.max(-55, Math.min(55, playerPos.x));
+      playerPos.z = Math.max(-58, Math.min(13, playerPos.z));
+    }
+  }
+
+  // Camera follow (third-person)
+  const CAM_DIST = 5.5, CAM_H = 2.8;
+  const behind = new THREE.Vector3(Math.sin(yaw)*CAM_DIST, 0, Math.cos(yaw)*CAM_DIST);
+  camera.position.set(
+    playerPos.x + behind.x,
+    1.65 + CAM_H + pitch * 2.5,
+    playerPos.z + behind.z
+  );
+  // Look-at target: slightly ahead and at eye level
+  const lookAt = new THREE.Vector3(
+    playerPos.x - Math.sin(yaw)*3,
+    1.65 + pitch * 2,
+    playerPos.z - Math.cos(yaw)*3
+  );
+  camera.lookAt(lookAt);
+
+  // Paddy wind
+  paddyStore.forEach((bl, i) => {
+    const wind = Math.sin(t*2.2 + bl.phase)*0.22 + Math.sin(t*3.5+bl.phase*1.3)*0.08;
+    dummy.position.set(bl.x, 0.425, bl.z);
+    dummy.rotation.set(wind*0.6, bl.baseYaw, wind);
+    dummy.updateMatrix();
+    paddyMesh.setMatrixAt(i, dummy.matrix);
+  });
+  paddyMesh.instanceMatrix.needsUpdate = true;
+
+  // Fireflies
+  const fpa = ffGeo.attributes.position.array;
+  ffStore.forEach((f, i) => {
+    fpa[i*3]   = f.bx + Math.sin(t*f.sp + f.ph)*2.5;
+    fpa[i*3+1] = f.by + Math.sin(t*f.sp*0.6 + f.ph)*0.6;
+    fpa[i*3+2] = f.bz + Math.cos(t*f.sp + f.ph)*2.5;
+  });
+  ffGeo.attributes.position.needsUpdate = true;
+  ffMat.opacity = (isDay ? 0.2 : 0.7) + Math.sin(t*4)*0.15;
+
+  // Bird orbit
+  for (let i = 0; i < 12; i++) {
+    const a = (i/12)*Math.PI*2 + t*0.15;
+    const r = 20 + Math.sin(i*1.3)*5;
+    birdPositions[i*3]   = Math.cos(a)*r;
+    birdPositions[i*3+1] = 26 + Math.sin(t*0.5+i)*1.5;
+    birdPositions[i*3+2] = Math.sin(a)*r - 30;
+  }
+  birdGeo.attributes.position.needsUpdate = true;
+
+  // Scroll bob
+  scrollGroup.position.y = 0.8 + Math.sin(t*1.8)*0.08;
+  scrollGroup.rotation.y = 0.4 + Math.sin(t*0.6)*0.12;
+
+  checkProximity();
+  renderer.render(scene, camera);
+}
+
+// ─── RESIZE ───────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ─── LOADING SEQUENCE ─────────────────────────────────────
+const progBar = document.getElementById('prog');
+let pct = 0;
+const loadInt = setInterval(() => {
+  pct += 8 + Math.random()*15;
+  if (pct >= 100) {
+    pct = 100;
+    clearInterval(loadInt);
+    setTimeout(() => {
+      const ldg = document.getElementById('loading');
+      ldg.style.opacity = '0';
+      ldg.style.pointerEvents = 'none';
+      setTimeout(() => ldg.remove(), 1200);
+      tick();
+    }, 600);
+  }
+  progBar.style.width = pct + '%';
+}, 120);
+
+})();
+</script>
+</body>
+</html>
